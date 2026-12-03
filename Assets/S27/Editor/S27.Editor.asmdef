@@ -1,0 +1,35 @@
+{
+    "name": "Unity.VisualEffectGraph.EditorTests",
+    "rootNamespace": "",
+    "references": [
+        "Unity.VisualEffectGraph.Editor",
+        "Unity.VisualEffectGraph.Runtime",
+        "Unity.Recorder",
+        "Unity.Recorder.Base",
+        "Unity.Recorder.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.visualeffectgraph",
+            "expression": "1.0.0",
+            "define": "S27_HAS_VFX"
+        },
+        {
+            "name": "com.unity.visualeffectgraph",
+            "expression": "[0.0.0-builtin]",
+            "define": "S27_HAS_VFX"
+        }
+    ],
+    "noEngineReferences": false
+}
