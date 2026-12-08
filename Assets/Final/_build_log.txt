@@ -1,0 +1,23 @@
+Final 장면 만들기: 완료
+
+Mid 장면을 복사해서 엶: Assets/Final/Final_RainyDay.unity
+⑤ 툰 재질로 바꿈: 렌더러 120개, 재질 24개
+집 자리 비우기: Tree → (4.97, 0.00, 2.75)
+집 자리 비우기: Hydrangea → (1.93, 0.00, 2.75)
+새 오브젝트: 토끼네 집 (벽/회전곡면 지붕/문/창문 + Point Light)
+새 오브젝트: ProBuilder 초롱 — 창 6개 (Extrude + Delete Faces), Bevel 모서리 12개, 지붕 Collapse, 손잡이 Merge, 스무딩 그룹 0/1, 면 200개
+[심화] VFX Graph 빛가루 2곳 (초롱, 창문) — Final_WarmGlow.vfx (S27_Firefly 복제)
+S23: 집 벽 덩굴 (Spline Extrude) + bilinear patch 잎 9장 (잎 텍스처, 알파 잘라 내기)
+새 오브젝트: 연꽃 3송이 (3차 베지어 곡면 꽃잎)
+멈추는 자리 비우기: Hydrangea → (1.04, 0.00, 1.67)
+⑥ Spline 길: 매듭 6개, 끝 = 집 문 앞 (2.29, 0.00, 1.32)
+S25: 레이마칭 비구름 6개 (Final_RaymarchCloud)
+물웅덩이 4개 (납작한 메시, 빗방울 파문은 웅덩이 안에서만)
+[심화] Reflection Probe (Box Projection) 굽기 완료 + 툰 셰이더 반사: 물웅덩이·연못
+비: Final_RainGL (가는 비 GL.LINES + 굵은 비 GL.QUADS) + 물보라/파문 파티클 + 연잎 물방울(Collision Sub Emitter)
+S22 카메라: CameraPath(매듭 6개) + Spline Animate + Final_LookAtTarget
+연출: Final_RainyDayDirector (Mid 연결 그대로, 기말 시간표 28초)
+URP 후처리: Global Volume (Bloom, Vignette), 카메라 Post Processing 켬
+텍스처: 연잎(물체 XZ), 연못·웅덩이(월드 XZ, 흐름), 흙길(월드 XZ), 지붕 기와(메시 UV) / S20 Rim: 개구리·토끼
+S30 FinalLabel 이름표 12개 (Play 중 L 키로 켜고 끔)
+저장: Assets/Final/Final_RainyDay.unity
