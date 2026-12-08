@@ -1,4 +1,0 @@
-저장(화면 읽기): S28_Output\Inspector_GlobalVolume_1.png offset 0
-저장(화면 읽기): S28_Output\Inspector_GlobalVolume_2.png offset 464.64
-저장(화면 읽기): S28_Output\Inspector_GlobalVolume_3.png offset 909.6
-저장(화면 읽기): S28_Output\Inspector_PavilionVolume_1.png offset 0

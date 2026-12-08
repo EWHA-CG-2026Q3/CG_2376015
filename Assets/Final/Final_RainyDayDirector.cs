@@ -15,6 +15,7 @@
 //   walkStart ~  둘이 한 우산을 쓰고 Spline 길을 따라 토끼네 집까지 함께 걸어감 (⑥ Spline, 코멘트/기획 반영)
 //                카메라는 둘을 따라감
 //   walkEnd ~    집 앞에 도착 → 창문 불빛이 따뜻하게 밝아짐 (⑤) → 둘이 카메라 쪽으로 돌아섬
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Splines;
 
@@ -55,7 +56,18 @@ public class Final_RainyDayDirector : MonoBehaviour
 
     [Header("함께 걷는 길 (Spline)")]
     public SplineContainer path;
-    public float pairSpacing = 0.36f;      // 길 가운데에서 각자 떨어진 거리
+    public float pairSpacing = 0.36f;      // 길 가운데에서 각자 떨어진 거리 (겹치는 만큼은 아래 충돌 처리가 밀어냄)
+
+    [Header("겹침 막기 (콜라이더 충돌 판정)")]
+    // 위치를 스크립트로 직접 정하므로 Rigidbody 물리 대신, 매 프레임 Physics.ComputePenetration으로
+    // 콜라이더끼리 파고든 방향·깊이를 구해 그만큼만 수평으로 밀어냄 → 붙어 있되 뚫지 않음
+    public bool avoidOverlap = true;
+    public Collider frogCollider;          // 개구리 몸 (Convex MeshCollider, Trigger)
+    public Collider rabbitCollider;        // 토끼 몸
+    public Collider handCollider;          // 우산을 쥔 개구리 손
+    public Collider stemCollider;          // 연잎 우산 줄기 (CapsuleCollider)
+    public Collider[] rabbitEarColliders;  // 토끼 귀 (줄기에 귀가 걸리지 않게)
+    public float contactSkin = 0.01f;      // 닿았을 때 남길 틈 (m)
 
     [Header("토끼네 집 창문 불빛")]
     public Light windowLight;
@@ -99,6 +111,8 @@ public class Final_RainyDayDirector : MonoBehaviour
     public float startTime = 0f;           // 테스트용: 이 시각부터 재생
 
     Vector3 rabbitBasePos;
+    Vector3 handBaseLocal;                 // 처음 손 자리 (몸의 오른쪽 앞)
+    float handSide = 1f;                   // 1 = 처음 자리, -1 = 좌우를 뒤집은 자리
     Vector3 frogBasePos;
     float[] knotT;                         // 매듭 i가 경로 전체의 몇 % 자리인지 (0~1)
     MaterialPropertyBlock block;
@@ -107,6 +121,7 @@ public class Final_RainyDayDirector : MonoBehaviour
     void Start()
     {
         rabbitBasePos = rabbit.localPosition;
+        handBaseLocal = frogHand.localPosition;
         frogBasePos = frog.localPosition;
         block = new MaterialPropertyBlock();
         if (blushLeft != null)  blushRendererLeft  = blushLeft.GetComponent<Renderer>();
@@ -124,11 +139,120 @@ public class Final_RainyDayDirector : MonoBehaviour
 
     void Update()
     {
+        if (avoidOverlap && rabbitCollider != null && (bakedBody == null || bakedBody.Length == 0)) BakeSeparation();   // 처음 한 번 (메시가 만들어진 뒤)
         float t = (Time.time + startTime) % loopLength;
         AnimateFrog(t);
         AnimateRabbit(t);
         AnimateWindow(t);
+        ResolveOverlap(t);
         AnimateCamera(t);
+    }
+
+    // ---------------- 겹침 막기 ----------------
+    // ComputePenetration(A, B): A를 dir 방향으로 dist만큼 옮기면 둘이 떨어짐
+    bool Penetration(Collider a, Collider b, out Vector3 push)
+    {
+        push = Vector3.zero;
+        if (a == null || b == null) return false;
+        if (!Physics.ComputePenetration(a, a.transform.position, a.transform.rotation,
+                                        b, b.transform.position, b.transform.rotation,
+                                        out Vector3 dir, out float dist)) return false;
+        dir.y = 0f;                                   // 땅 위에서만 밀어냄 (뜨거나 가라앉지 않게)
+        if (dir.sqrMagnitude < 1e-6f) return false;
+        push = dir.normalized * (dist + contactSkin);
+        return true;
+    }
+
+    // 몸 메시는 실행할 때 코드로 만들어져 씬에 저장되지 않으므로, MeshCollider에 메시를 실행 중에 넣어 줌
+    static void EnsureMesh(Collider c)
+    {
+        var mc = c as MeshCollider;
+        if (mc == null || mc.sharedMesh != null) return;
+        var mf = mc.GetComponent<MeshFilter>();
+        if (mf != null && mf.sharedMesh != null) mc.sharedMesh = mf.sharedMesh;
+    }
+
+    IEnumerable<Collider> RabbitParts()
+    {
+        yield return rabbitCollider;
+        if (rabbitEarColliders != null) foreach (var e in rabbitEarColliders) if (e != null) yield return e;
+    }
+
+    // 지금 자세에서 겹침을 풀려면 몸끼리 얼마나(bodySep), 토끼만 얼마나(toolSep) 더 떨어져야 하는지 (수평 거리, m)
+    void MeasureSeparation(out float bodySep, out float toolSep)
+    {
+        bodySep = 0f; toolSep = 0f;
+        Vector3 r0 = rabbit.position, f0 = frog.position;
+        for (int i = 0; i < 6; i++)
+        {
+            bool moved = false;
+            if (Penetration(rabbitCollider, frogCollider, out Vector3 p1))
+            {
+                rabbit.position += p1 * 0.5f; frog.position -= p1 * 0.5f;
+                bodySep += p1.magnitude; moved = true;
+            }
+            foreach (var part in RabbitParts())
+                foreach (var tool in new[] { handCollider, stemCollider })
+                    if (Penetration(part, tool, out Vector3 p2))
+                    {
+                        rabbit.position += p2; toolSep += p2.magnitude; moved = true;
+                    }
+            if (!moved) break;
+        }
+        rabbit.position = r0; frog.position = f0;
+    }
+
+    // 처음 한 번, 시간표 전체(28초)를 미리 돌려 보며 시각마다 필요한 거리를 재 두고 부드럽게 만듦
+    // → 실행 중에는 그 곡선대로만 벌리므로, 깡총거림·귀 흔들림에 따라 매 프레임 들쭉날쭉 밀리지(덜컹거리지) 않음
+    const float BakeStep = 1f / 30f;
+    [System.NonSerialized] float[] bakedBody, bakedTool;   // 저장하지 않음 (Play 시작 때 빈 배열로 남지 않게)
+    [System.NonSerialized] bool baking;
+    public float smoothWindow = 0.35f;     // 앞뒤 이 시간 안에서 가장 큰 값을 쓰고 평균 냄 (초)
+
+    void BakeSeparation()
+    {
+        EnsureMesh(rabbitCollider); EnsureMesh(frogCollider); EnsureMesh(handCollider);
+        if (rabbitEarColliders != null) foreach (var e in rabbitEarColliders) if (e != null) EnsureMesh(e);
+        int n = Mathf.CeilToInt(loopLength / BakeStep) + 1;
+        var body = new float[n]; var tool = new float[n];
+        baking = true; handSide = 1f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i * BakeStep;
+            AnimateFrog(t); AnimateRabbit(t);
+            MeasureSeparation(out body[i], out tool[i]);
+        }
+        baking = false; handSide = 1f;
+        bakedBody = Smooth(body); bakedTool = Smooth(tool);
+    }
+
+    float[] Smooth(float[] a)
+    {
+        int w = Mathf.Max(1, Mathf.RoundToInt(smoothWindow / BakeStep));
+        int n = a.Length;
+        var mx = new float[n]; var outp = new float[n];
+        for (int i = 0; i < n; i++) { float m = 0; for (int j = -w; j <= w; j++) m = Mathf.Max(m, a[Mathf.Clamp(i + j, 0, n - 1)]); mx[i] = m; }
+        for (int i = 0; i < n; i++) { float s = 0; for (int j = -w; j <= w; j++) s += mx[Mathf.Clamp(i + j, 0, n - 1)]; outp[i] = s / (2 * w + 1); }
+        return outp;   // 가장 큰 값으로 넓힌 뒤 평균 → 원래 필요한 거리보다 작아지지 않으면서 매끈함
+    }
+
+    static float Sample(float[] a, float t)
+    {
+        float x = Mathf.Clamp(t / BakeStep, 0, a.Length - 1);
+        int i = Mathf.FloorToInt(x); int j = Mathf.Min(i + 1, a.Length - 1);
+        return Mathf.Lerp(a[i], a[j], x - i);
+    }
+
+    void ResolveOverlap(float t)
+    {
+        if (!avoidOverlap || rabbitCollider == null) return;
+        if (bakedBody == null || bakedBody.Length == 0) return;
+        Vector3 axis = rabbit.position - frog.position; axis.y = 0f;
+        if (axis.sqrMagnitude < 1e-6f) return;
+        axis.Normalize();
+        float body = Sample(bakedBody, t), tool = Sample(bakedTool, t);
+        rabbit.position += axis * (body * 0.5f + tool);
+        frog.position -= axis * (body * 0.5f);
     }
 
     // a ~ b 구간에서 0 → 1로 부드럽게 바뀌는 값
@@ -221,6 +345,17 @@ public class Final_RainyDayDirector : MonoBehaviour
         if (t >= walkStart) yaw = YawToward(PathDir(WalkT(t)));
         yaw = Mathf.LerpAngle(yaw, FaceCameraYaw(FrogOnPath(1f)), Progress(t, faceCameraStart, faceCameraEnd));
         frog.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+        // 손은 늘 토끼 쪽에: 마지막에 카메라 쪽으로 돌아서면 손이 토끼 반대쪽이 되어
+        // 기울인 줄기가 개구리 머리(눈)를 뚫으므로, 손 자리를 몸 앞쪽으로 돌려 좌우를 바꿈
+        float rabbitSide = Mathf.Sign(frogBody.InverseTransformPoint(rabbit.position).x * Mathf.Sign(handBaseLocal.x == 0f ? 1f : handBaseLocal.x));
+        handSide = Mathf.MoveTowards(handSide, rabbitSide, (baking ? BakeStep : Time.deltaTime) * 1.6f);
+        Vector3 mirrored = new Vector3(-handBaseLocal.x, handBaseLocal.y, handBaseLocal.z);
+        Vector3 flat0 = new Vector3(handBaseLocal.x, 0f, handBaseLocal.z), flat1 = new Vector3(mirrored.x, 0f, mirrored.z);
+        float handK = (handSide + 1f) * 0.5f;
+        handK = handK * handK * (3f - 2f * handK);    // 천천히 출발해 천천히 멈춤
+        Vector3 flat = Vector3.Slerp(flat1, flat0, handK);   // 몸 앞쪽 둘레를 따라 옮김
+        frogHand.localPosition = new Vector3(flat.x, handBaseLocal.y, flat.z);
 
         // 우산 기울이기: 손을 회전 → 자식인 우산이 손을 축으로 기울어짐 (늘 토끼 쪽으로)
         float angle = Mathf.Lerp(tiltAngle, walkTiltAngle, Progress(t, smileHold, walkStart));

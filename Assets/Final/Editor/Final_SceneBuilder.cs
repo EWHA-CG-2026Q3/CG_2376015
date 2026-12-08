@@ -739,7 +739,7 @@ public static class Final_SceneBuilder
     static void BuildReflectionProbe(Shader toon)
     {
         GameObject go = new GameObject("ReflectionProbe (반사, 심화)");
-        go.transform.position = new Vector3(0.6f, 0.12f, -0.6f);   // 웅덩이 높이, 캐릭터 앞
+        go.transform.position = new Vector3(-1.7f, 0.12f, 0.4f);   // 웅덩이 높이, 연못과 큰 웅덩이 사이
         ReflectionProbe probe = go.AddComponent<ReflectionProbe>();
         probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
         probe.resolution = 256;
@@ -885,13 +885,15 @@ public static class Final_SceneBuilder
         Material mat = ToonMat("PuddleWater", toon, new Color(0.56f, 0.64f, 0.78f), 3, 0.8f, 60f, 0f);
 
         Transform root = new GameObject("Puddles (물웅덩이)").transform;
-        Vector3[] spots = { new Vector3(0.75f, 0f, -0.55f), new Vector3(2.05f, 0f, -1.15f), new Vector3(-1.7f, 0f, -0.45f), new Vector3(2.95f, 0f, 0.35f) };
-        Vector2[] sizes = { new Vector2(0.34f, 0.2f), new Vector2(0.28f, 0.17f), new Vector2(0.32f, 0.19f), new Vector2(0.24f, 0.15f) };
+        // 길 한가운데 덩그러니 있던 웅덩이를 연못 가장자리 둘레로 옮김 (물이 고이는 자리처럼)
+        Vector3[] spots = { new Vector3(-1.2f, 0f, 0.8f), new Vector3(-2.25f, 0f, 0.72f), new Vector3(-3.65f, 0f, 1.2f), new Vector3(-2.9f, 0f, 0.15f) };
+        Vector2[] sizes = { new Vector2(0.45f, 0.27f), new Vector2(0.2f, 0.12f), new Vector2(0.22f, 0.13f), new Vector2(0.26f, 0.15f) };
+        float[] yaws = { 15f, -10f, 60f, -25f };
         var list = new List<Transform>();
         for (int i = 0; i < spots.Length; i++)
         {
             Mid_BlobMesh p = Blob("Puddle", root, spots[i] + Vector3.up * 0.016f, mat, sizes[i].x, sizes[i].y, 0.003f, 1f, true);
-            p.transform.localRotation = Quaternion.Euler(0f, i * 37f, 0f);
+            p.transform.localRotation = Quaternion.Euler(0f, yaws[i], 0f);
             p.segments = 28; p.stacks = 3; p.Rebuild();
             list.Add(p.transform);
         }
