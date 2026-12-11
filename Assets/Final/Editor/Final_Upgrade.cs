@@ -343,7 +343,7 @@ public static class Final_Upgrade
         var order = new (string prefix, float dist, float up, bool useBounds)[]
         {
             ("[기말] ⑥ 곡면 메시", 1.5f, 0.5f, true),
-            ("[기말] 심화: 반사", 1.2f, 1.2f, true),      // 위에서 내려다봐야 웅덩이에 비친 모습이 보임
+            ("[기말] 심화: 반사", 1.1f, 0.22f, true),     // 낮게 비스듬히 봐야 웅덩이에 하늘·나무가 비친 모습이 보임 (Fresnel)
             ("[중간] ① 반복문 메시", 2.6f, 0.25f, true),  // 우산 잎을 앞에서 조금 위로
             ("[중간] ④ 변환", 1.6f, 0.35f, true),
             ("[기말] ⑤ 조명 1", 1.7f, 0.35f, true),
