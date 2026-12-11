@@ -60,9 +60,11 @@ Shader "CG/Final_Toon"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3   // 데칼(발자국)을 읽기 위한 표시
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
 
             float4 _BaseColor;
             sampler2D _BaseMap;
@@ -143,6 +145,14 @@ Shader "CG/Final_Toon"
                 float4 tex = tex2D(_BaseMap, p);
                 clip(tex.a - _Cutoff);                           // 텍스처가 투명한 곳은 그리지 않음 (나뭇잎 모양)
                 float3 albedo = _BaseColor.rgb * tex.rgb * lerp(float3(1, 1, 1), input.color.rgb, _VertexColorAmount);
+
+                // 데칼(젖은 발자국): URP가 DBuffer에 그려 둔 데칼 색을 표면 색에 섞음 (툰 단계 계산 전에)
+            #if defined(_DBUFFER)
+                half3 dSpec = 0; half3 dN = N; half dMetal = 0; half dOcc = 1; half dSmooth = 0;
+                half3 dAlbedo = albedo;
+                ApplyDecal(input.positionCS, dAlbedo, dSpec, dN, dMetal, dOcc, dSmooth);
+                albedo = dAlbedo;
+            #endif
 
                 // ── 주 조명 (해) ───────────────────────────────
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);

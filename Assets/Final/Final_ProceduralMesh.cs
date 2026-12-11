@@ -59,6 +59,7 @@ public abstract class Final_ProceduralMesh : MonoBehaviour
         if (uvs.Count == vertices.Count) mesh.SetUVs(0, uvs);         // UV를 넣은 메시만 (S17)
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateNormals();
+        if (uvs.Count == vertices.Count) mesh.RecalculateTangents();  // Normal Map을 읽으려면 탄젠트가 필요 (UV가 있어야 계산됨)
         mesh.RecalculateBounds();
         GetComponent<MeshFilter>().sharedMesh = mesh;
 

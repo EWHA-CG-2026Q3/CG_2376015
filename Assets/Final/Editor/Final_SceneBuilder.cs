@@ -7,6 +7,7 @@
 //   - ⑤ 조명: 모든 재질을 우리 툰 셰이더(CG/Final_Toon) 재질 Mat_Final_* 로 바꿈 (색은 Mid 재질에서 가져옴)
 //   - 새 오브젝트: 토끼네 집(코드 메시, 창문 불빛 Point Light), 초롱(ProBuilder 메시), 연꽃, Spline 곡선 길
 //   - 심화: 반사(S25) — Reflection Probe + 툰 셰이더가 프로브를 읽어 물웅덩이·연못에 장면이 비침
+//   - 12/8 기말 안내 보완(Final_Upgrade): 돌계단 코드 메시, ⑤ 조명 2(Half Lambert), 데칼(젖은 발자국), 공지 형식 이름표
 //   - 심화: VFX Graph(S27) — 반딧불 그래프를 복제해 초롱·창문 둘레에 떠다니는 따뜻한 빛가루
 //   - 수업 실습 반영: S17·S18·S20 Water 텍스처(연잎, 물 흐름, 기와, 흙길), S20 Rim/Mirror, S22 Spline Animate 카메라,
 //                    S23 Spline Extrude 덩굴 + bilinear 잎, S25 레이마칭 비구름, S30 FinalLabel 이름표
@@ -97,7 +98,8 @@ public static class Final_SceneBuilder
             ApplyTexturesAndRim();
 
             // ---------- S30 채점용 이름표 ----------
-            AddLabels(umbrella, house, path, puddles);
+            // ---------- 12/8 기말 안내 보완: 돌계단(코드 메시), ⑤ 조명 2, 데칼, 공지 형식 이름표 ----------
+            Final_Upgrade.Apply();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
